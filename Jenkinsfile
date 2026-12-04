@@ -15,34 +15,11 @@ pipeline {
 
         stage('Validate Project Files') {
             steps {
-                powershell '''
-                    $ErrorActionPreference = "Stop"
+                bat '''
+                    if not exist index.html exit /b 1
+                    if not exist README.md exit /b 1
 
-                    if (-not (Test-Path "index.html")) {
-                        throw "index.html is missing."
-                    }
-
-                    if (-not (Test-Path "README.md")) {
-                        throw "README.md is missing."
-                    }
-
-                    $html = Get-Content -Raw -Path "index.html"
-                    $requiredElements = @(
-                        "<form",
-                        'name="name"',
-                        'name="email"',
-                        'name="phone"',
-                        'name="department"',
-                        'type="submit"'
-                    )
-
-                    foreach ($element in $requiredElements) {
-                        if ($html -notmatch [regex]::Escape($element)) {
-                            throw "Required registration form element not found: $element"
-                        }
-                    }
-
-                    Write-Host "Project files and registration form validation passed."
+                    powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference = 'Stop'; $html = Get-Content -Raw index.html; $required = @('<form', 'name="name"', 'name="email"', 'name="phone"', 'name="department"', 'type="submit"'); foreach ($item in $required) { if ($html -notmatch [regex]::Escape($item)) { Write-Error ('Missing required form element: ' + $item); exit 1 } }; Write-Host 'Registration form validation passed.'"
                 '''
             }
         }
